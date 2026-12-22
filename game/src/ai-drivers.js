@@ -12,14 +12,12 @@ export function computeAiControls(kart, karts, track, itemWorld, rng, dt) {
   const farAheadSeg = findSegment(track, kart.z + SEGMENT_LENGTH * 20);
   const player = karts.find((k) => k.driver.isPlayer);
 
-  // Ideal racing line hugs the inside apex of upcoming corners
   const upcomingCurve = lookAheadSeg.curve * 0.65 + farAheadSeg.curve * 0.35;
   let targetX = kart.driver.aiLineBias * 0.65;
   if (Math.abs(upcomingCurve) > 0.65) {
     targetX = Math.sign(upcomingCurve) * 0.66;
   }
 
-  // Only aggressive boosted AI occasionally attempts shortcuts, rewarding players who discover them!
   if (lookAheadSeg.shortcut && kart.boostTimer > 0.6 && kart.driver.aiAggression > 0.8) {
     const sc = lookAheadSeg.shortcut;
     targetX = (sc.laneMin + sc.laneMax) * 0.5;
@@ -27,14 +25,12 @@ export function computeAiControls(kart, karts, track, itemWorld, rng, dt) {
     targetX = (seg.shortcut.laneMin + seg.shortcut.laneMax) * 0.5;
   }
 
-  // Aim for nearby boost pads if close to current lane
   if (lookAheadSeg.boostPad && !lookAheadSeg.boostPad.isShortcutPad) {
     if (Math.abs(lookAheadSeg.boostPad.x - kart.x) < 0.75) {
       targetX = lookAheadSeg.boostPad.x;
     }
   }
 
-  // Steer toward active item boxes when empty-handed
   if (!kart.heldItem && kart.rouletteTimer <= 0) {
     let bestBox = null;
     let bestDist = 3200;
@@ -51,7 +47,6 @@ export function computeAiControls(kart, karts, track, itemWorld, rng, dt) {
     }
   }
 
-  // Dodge visible ground hazards ahead
   for (const haz of itemWorld.hazards) {
     const ahead = signedTrackDelta(kart.z, haz.z, track.trackLength);
     if (ahead > 120 && ahead < 2600 && Math.abs(haz.x - kart.x) < 0.42) {
@@ -60,7 +55,6 @@ export function computeAiControls(kart, karts, track, itemWorld, rng, dt) {
     }
   }
 
-  // Mild rubber-banding relative to player so pack stays exciting while rewarding skilled lines
   let throttle = 0.96;
   if (player && !player.finished && !kart.finished) {
     const delta = kart.progress - player.progress;
@@ -75,7 +69,6 @@ export function computeAiControls(kart, karts, track, itemWorld, rng, dt) {
   const steer = Math.max(-1, Math.min(1, dx * 2.1 + upcomingCurve * 0.14));
   const shouldDrift = Math.abs(seg.curve) > 1.25 && Math.abs(kart.x) < 0.92 && kart.driftCharge < 1.28;
 
-  // Smart item firing decisions
   if (kart.heldItem && kart.rouletteTimer <= 0 && rng.next() < dt * 1.45) {
     const item = kart.heldItem;
     if (item === 'AEGIS_DOME' && (kart.incomingWarning > 0 || kart.rank <= 2)) {

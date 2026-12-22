@@ -16,13 +16,10 @@ export function applyShotPresetIfRequested(state, searchString) {
   const { track, player, karts, itemWorld } = state;
 
   if (shot === 'grid') {
-    // Cover shot: all 6 distinct karts staggered 2x3 in the golden center zone clear of bottom HUD,
-    // beneath the full twin-pillar Start/Finish gantry, palms, grandstands, lighthouse & turquoise bay!
     state.countdownTimer = 0.85;
     state.countdownStage = 1;
     state.raceTime = 0;
 
-    // Place player at finishZ - 2650 so the twin-pillar gantry at finishZ (3200) fits cleanly in mid-frame
     const gridSlots = [
       { id: 'sora', zOff: -540, x: 0.44 },
       { id: 'zed', zOff: -900, x: -0.44 },
@@ -47,9 +44,6 @@ export function applyShotPresetIfRequested(state, searchString) {
   }
 
   if (shot === 'action') {
-    // Sweeping high-curvature coastal right-hand bend (seg 600 -> item crate row at seg 616):
-    // dominant red player drifting with Tier-2 sparks, glowing ? crates, homing seeker bolt + warning,
-    // flat glossy slime puddle, shielded rival, and single-spin rival cleanly framed clear of the minimap!
     const baseSeg = 600;
     const baseZ = baseSeg * SEGMENT_LENGTH;
     state.mode = 'racing';
@@ -96,7 +90,6 @@ export function applyShotPresetIfRequested(state, searchString) {
       }
     }
 
-    // Active magenta Seeker Bolt streaking cleanly toward Sora + flat lime Slime Pod hazard ahead
     itemWorld.projectiles.push({
       id: 901,
       kind: 'SEEKER_BOLT',
@@ -124,8 +117,6 @@ export function applyShotPresetIfRequested(state, searchString) {
   }
 
   if (shot === 'shortcut') {
-    // Final lap: player kart centered squarely on the Cape Boardwalk Shortcut boost pad passing right
-    // through the glowing » BOARDWALK » gate while 3 staggered rivals battle on the main road to the left!
     const sc = track.shortcuts[0];
     const baseZ = (sc.startIndex - 4) * SEGMENT_LENGTH;
     state.mode = 'racing';
@@ -170,14 +161,10 @@ export function applyShotPresetIfRequested(state, searchString) {
   }
 
   if (shot === 'finish') {
-    // Checkered-flag 1st place finish: player kart decisively leading alone right onto the bold checkered
-    // finish line (fully visible under the kart!) with the twin-pillar gantry elevated cleanly behind the
-    // opaque podium scoreboard so zero lamps ever clip behind the helmet!
     state.mode = 'finished';
     state.raceTime = 69.46;
     state.skyOffset = 0.06;
 
-    // Player sits just ahead of the two-row checkered band (seg 15..16) -> full checkered line frames cleanly at y≈640..720!
     player.z = wrapZ(track.finishZ - 540, track.trackLength);
     player.x = 0;
     player.lap = TOTAL_LAPS;
@@ -210,7 +197,6 @@ export function applyShotPresetIfRequested(state, searchString) {
       k.speed = 7600;
     }
 
-    // Seed festive confetti framing left/right sides & lower area so podium text stays ultra-crisp
     const palette = ['#FF342E', '#FFD60A', '#00E5FF', '#00D68F', '#FF2E93', '#FFFFFF'];
     state.finishConfetti = [];
     for (let i = 0; i < 84; i++) {

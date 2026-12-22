@@ -28,7 +28,6 @@ export function createAudioSynth() {
       masterGain.gain.value = 0.24;
       masterGain.connect(ctx.destination);
 
-      // Continuous kart engine oscillator
       engineOsc = ctx.createOscillator();
       engineOsc.type = 'sawtooth';
       engineOsc.frequency.value = 68;
@@ -42,7 +41,6 @@ export function createAudioSynth() {
       engineGain.connect(masterGain);
       engineOsc.start();
 
-      // Drift tire squeal oscillator
       driftNoise = ctx.createOscillator();
       driftNoise.type = 'triangle';
       driftNoise.frequency.value = 540;

@@ -225,7 +225,6 @@ export function activateHeldItem(kart, itemWorld, karts, track, audio, particles
   }
 
   if (itemId === 'SEEKER_BOLT') {
-    // Pick nearest rival directly ahead on track (or closest ahead by rank)
     let bestTarget = null;
     let bestAhead = Infinity;
     for (const rival of karts) {
@@ -256,7 +255,6 @@ export function activateHeldItem(kart, itemWorld, karts, track, audio, particles
 }
 
 export function updateItemSystem(itemWorld, karts, track, rng, dt, audio, particles) {
-  // 1. Update item boxes & pickups
   for (const box of track.itemBoxes) {
     box.bobPhase = (box.bobPhase + dt * 3.4) % (Math.PI * 2);
     if (box.respawnTimer > 0) {
@@ -279,7 +277,6 @@ export function updateItemSystem(itemWorld, karts, track, rng, dt, audio, partic
     }
   }
 
-  // 2. Finish item roulette spins
   for (const kart of karts) {
     if (kart.rouletteTimer > 0) {
       kart.rouletteTimer = Math.max(0, kart.rouletteTimer - dt);
@@ -291,7 +288,6 @@ export function updateItemSystem(itemWorld, karts, track, rng, dt, audio, partic
     }
   }
 
-  // 3. Update active SEEKER_BOLT projectiles with readable pre-impact warning
   for (let i = itemWorld.projectiles.length - 1; i >= 0; i--) {
     const proj = itemWorld.projectiles[i];
     proj.age += dt;
@@ -306,7 +302,6 @@ export function updateItemSystem(itemWorld, karts, track, rng, dt, audio, partic
     if (target) {
       const ahead = signedTrackDelta(proj.z, target.z, track.trackLength);
       if (ahead > 0 && ahead < 6800) {
-        // Trigger clear readable pre-impact warning indicator on locked target
         target.incomingWarning = Math.max(target.incomingWarning, 0.32);
         const steerToTarget = Math.max(-1, Math.min(1, (target.x - proj.x) * 3.8));
         proj.x += steerToTarget * 2.8 * dt;
@@ -340,7 +335,6 @@ export function updateItemSystem(itemWorld, karts, track, rng, dt, audio, partic
     }
   }
 
-  // 4. Update deployed SLIME_POD ground hazards
   for (let i = itemWorld.hazards.length - 1; i >= 0; i--) {
     const haz = itemWorld.hazards[i];
     haz.age += dt;

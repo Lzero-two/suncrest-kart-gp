@@ -122,7 +122,6 @@ function drawCircuitMinimap(ctx, state, x, y, boxSize) {
   const mapX = (pt) => x + pad + pt.x * inner;
   const mapY = (pt) => y + pad + pt.y * inner;
 
-  // Main track outer outline & asphalt fill
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
@@ -141,7 +140,6 @@ function drawCircuitMinimap(ctx, state, x, y, boxSize) {
   ctx.lineWidth = 7;
   ctx.stroke();
 
-  // Golden dashed shortcut arcs on the minimap with bright outer glow so shortcuts read even when shrunk
   for (const sc of track.shortcuts) {
     const pStart = track.mapPoints[sc.startIndex];
     const pEnd = track.mapPoints[sc.endIndex % track.segmentCount];
@@ -163,7 +161,6 @@ function drawCircuitMinimap(ctx, state, x, y, boxSize) {
     ctx.restore();
   }
 
-  // Checkered start/finish marker on minimap
   const fin = track.mapPoints[track.finishSegment ?? 16];
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(mapX(fin) - 7, mapY(fin) - 4, 14, 8);
@@ -171,7 +168,6 @@ function drawCircuitMinimap(ctx, state, x, y, boxSize) {
   ctx.fillRect(mapX(fin) - 7, mapY(fin) - 4, 7, 4);
   ctx.fillRect(mapX(fin), mapY(fin), 7, 4);
 
-  // Plot all 6 karts in their vivid distinct colours with clean pack fan-out so every dot stays visible
   const ordered = [...karts].sort((a, b) => (a.driver.isPlayer ? 1 : b.driver.isPlayer ? -1 : 0));
   for (const kart of ordered) {
     const segIdx = Math.floor(kart.z / 200) % track.segmentCount;
@@ -184,7 +180,6 @@ function drawCircuitMinimap(ctx, state, x, y, boxSize) {
     const uy = ty / len;
     const nx = -uy;
     const ny = ux;
-    // Fan out closely bunched starting grid dots slightly along both track tangent & normal
     const gridSpread = state.mode === 'countdown' || state.mode === 'title'
       ? (2.5 - kart.rank) * 5.2
       : 0;
@@ -202,7 +197,6 @@ function drawCircuitMinimap(ctx, state, x, y, boxSize) {
     ctx.stroke();
   }
 
-  // Subtle minimap caption
   ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
   ctx.font = '800 11px "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
@@ -242,19 +236,16 @@ export function renderHudOverlay(ctx, state, audio) {
   state.uiHitBoxes = [];
   const { player } = state;
 
-  // Title screen track selector overlay over live animated starting grid
   if (state.mode === 'title') {
     renderTitleOverlay(ctx, state);
     return;
   }
 
-  // Clean celebration finish view without cluttered racing HUD boxes
   if (state.mode === 'finished') {
     renderFinishPodium(ctx, state);
     return;
   }
 
-  // --- TOP-LEFT: Bold Race Rank & Circuit Name ---
   drawGlassPanel(ctx, 22, 18, 198, 96, 16, 'rgba(255, 224, 102, 0.55)');
   const rankColor = player.rank === 1
     ? '#FFD60A'
@@ -277,7 +268,6 @@ export function renderHudOverlay(ctx, state, audio) {
   ctx.font = '800 13px "Segoe UI", sans-serif';
   ctx.fillText(state.track.preset.name, 38, 98);
 
-  // --- TOP-CENTER: Clickable Item Slot ---
   const slotW = 132;
   const slotH = 104;
   const slotX = CANVAS_WIDTH * 0.5 - slotW * 0.5;
@@ -309,7 +299,6 @@ export function renderHudOverlay(ctx, state, audio) {
     ctx.fillText('GRAB CRATE', CANVAS_WIDTH * 0.5, slotY + 92);
   }
 
-  // --- TOP-RIGHT: Lap Counter, Race Timer, Audio & Pause Buttons ---
   drawGlassPanel(ctx, CANVAS_WIDTH - 266, 18, 244, 96, 16, 'rgba(0, 229, 255, 0.45)');
   ctx.fillStyle = player.lap === TOTAL_LAPS ? '#FF4D6D' : '#00E5FF';
   ctx.font = '900 32px "Segoe UI", sans-serif';
@@ -328,7 +317,6 @@ export function renderHudOverlay(ctx, state, audio) {
     104,
   );
 
-  // Small clickable Mute [M] and Pause [P] icon pills
   drawGlassPanel(ctx, CANVAS_WIDTH - 96, 122, 74, 30, 9, 'rgba(255,255,255,0.22)');
   registerButton(state, 'toggle_mute', CANVAS_WIDTH - 96, 122, 74, 30);
   ctx.fillStyle = '#E2E8F0';
@@ -341,7 +329,6 @@ export function renderHudOverlay(ctx, state, audio) {
   ctx.fillStyle = '#E2E8F0';
   ctx.fillText('PAUSE', CANVAS_WIDTH - 141, 141);
 
-  // --- BOTTOM-LEFT: Speedometer & Intentional Drift / Boost Charge Gauge (zero overlap!) ---
   const spW = 296;
   const spH = 122;
   const spX = 22;
@@ -363,7 +350,6 @@ export function renderHudOverlay(ctx, state, audio) {
   ctx.font = '800 15px "Segoe UI", sans-serif';
   ctx.fillText('KM/H', spX + 106, spY + 56);
 
-  // Separate status badge pill cleanly positioned on the upper-right of the speed card
   let statusChip = 'GRIP LINE';
   let chipColor = '#94A3B8';
   if (state.mode === 'countdown') {
@@ -397,7 +383,6 @@ export function renderHudOverlay(ctx, state, audio) {
   ctx.fillText(statusChip, spX + 224, spY + 28);
   ctx.restore();
 
-  // Drift / Boost / Rev charge bar
   const barX = spX + 16;
   const barY = spY + 72;
   const barW = spW - 32;
@@ -433,10 +418,8 @@ export function renderHudOverlay(ctx, state, audio) {
   ctx.textAlign = 'left';
   ctx.fillText('WASD/↑↓←→ Drive · SHIFT Drift · E Item', spX + 16, spY + 108);
 
-  // --- BOTTOM-RIGHT: Live Closed-Loop Circuit Minimap ---
   drawCircuitMinimap(ctx, state, CANVAS_WIDTH - 210, CANVAS_HEIGHT - 210, 188);
 
-  // --- PRE-IMPACT WARNING BANNER FOR PLAYER ---
   if (player.incomingWarning > 0 && state.mode === 'racing') {
     const warnX = CANVAS_WIDTH * 0.5 - 170;
     const warnY = 132;
@@ -447,7 +430,6 @@ export function renderHudOverlay(ctx, state, audio) {
     ctx.fillText('⚠ INCOMING SEEKER BOLT! ⚠', CANVAS_WIDTH * 0.5, warnY + 27);
   }
 
-  // --- STARTING GRID COUNTDOWN CALLOUT (cleanly perched in open sky above the gantry!) ---
   if (state.mode === 'countdown') {
     const stageText = String(Math.max(1, Math.min(3, state.countdownStage)));
     ctx.save();
@@ -467,7 +449,6 @@ export function renderHudOverlay(ctx, state, audio) {
     ctx.restore();
   }
 
-  // --- EVENT BANNER (GO! / FINAL LAP! / SHORTCUT!) ---
   if (state.bannerTimer > 0 && state.bannerText && state.mode === 'racing') {
     ctx.save();
     ctx.textAlign = 'center';
@@ -488,7 +469,6 @@ export function renderHudOverlay(ctx, state, audio) {
     ctx.restore();
   }
 
-  // --- PAUSE OVERLAY ---
   if (state.mode === 'paused') {
     ctx.fillStyle = 'rgba(6, 12, 24, 0.62)';
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -501,15 +481,9 @@ export function renderHudOverlay(ctx, state, audio) {
     drawButton(ctx, state, 'restart_race', CANVAS_WIDTH * 0.5 - 140, 412, 280, 48, 'RESTART', '#FFD60A');
     drawButton(ctx, state, 'back_title', CANVAS_WIDTH * 0.5 - 140, 472, 280, 42, 'TRACK SELECT', '#334155', '#FFFFFF');
   }
-
-  // --- VICTORY / FINISH PODIUM OVERLAY ---
-  if (state.mode === 'finished') {
-    renderFinishPodium(ctx, state);
-  }
 }
 
 function renderTitleOverlay(ctx, state) {
-  // Subtle top vignette so live coastal starting grid remains vibrant underneath
   const shade = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
   shade.addColorStop(0, 'rgba(7, 17, 34, 0.78)');
   shade.addColorStop(0.45, 'rgba(7, 17, 34, 0.35)');
@@ -535,7 +509,6 @@ function renderTitleOverlay(ctx, state) {
   ctx.fillText('DRIFT FOR BOOST · HIT SHORTCUTS · USE COMEBACK ITEMS · WIN 3 LAPS', CANVAS_WIDTH * 0.5, 156);
   ctx.restore();
 
-  // 3 Selectable Original Circuit Cards
   const cardW = 310;
   const cardH = 148;
   const gap = 26;
@@ -556,7 +529,6 @@ function renderTitleOverlay(ctx, state) {
     );
     registerButton(state, `select_track_${idx}`, cx, cardY, cardW, cardH);
 
-    // Theme preview color bar
     ctx.fillStyle = preset.theme.skyMid;
     roundRectPath(ctx, cx + 14, cardY + 14, cardW - 28, 22, 8);
     ctx.fill();
@@ -579,7 +551,6 @@ function renderTitleOverlay(ctx, state) {
     ctx.fillText(`2 SHORTCUTS · ${preset.difficulty}`, cx + 18, cardY + 124);
   });
 
-  // Prominent START RACE CTA button
   drawButton(
     ctx,
     state,
@@ -594,7 +565,6 @@ function renderTitleOverlay(ctx, state) {
     'PRESS ENTER OR CLICK TO RACE',
   );
 
-  // Compact controls legend bar at bottom
   drawGlassPanel(ctx, CANVAS_WIDTH * 0.5 - 430, CANVAS_HEIGHT - 86, 860, 56, 14, 'rgba(255,255,255,0.22)');
   ctx.fillStyle = '#F8FAFC';
   ctx.font = '800 14px "Segoe UI", sans-serif';
@@ -614,7 +584,6 @@ function renderFinishPodium(ctx, state) {
   const px = CANVAS_WIDTH * 0.5 - panelW * 0.5;
   const py = 22;
 
-  // Festive falling confetti framing the sides & sky (drawn behind scoreboard so text stays ultra-crisp)
   for (const c of state.finishConfetti) {
     ctx.save();
     ctx.translate(c.x, c.y);
@@ -624,7 +593,6 @@ function renderFinishPodium(ctx, state) {
     ctx.restore();
   }
 
-  // Compact top-left finish lap pill + bottom-right live circuit minimap
   drawGlassPanel(ctx, 22, 22, 224, 72, 14, '#FFD60A');
   ctx.fillStyle = '#FFD60A';
   ctx.font = '900 26px "Segoe UI", sans-serif';
@@ -636,7 +604,6 @@ function renderFinishPodium(ctx, state) {
 
   drawCircuitMinimap(ctx, state, CANVAS_WIDTH - 208, CANVAS_HEIGHT - 208, 186);
 
-  // Elevated, opaque podium leaderboard leaving the lower screen clear for the victorious kart crossing first!
   drawGlassPanel(ctx, px, py, panelW, panelH, 22, won ? '#FFD60A' : '#38BDF8', 0.96);
 
   ctx.save();
@@ -657,7 +624,6 @@ function renderFinishPodium(ctx, state) {
     py + 76,
   );
 
-  // Full 6-driver classification table
   const sorted = [...state.karts].sort((a, b) => a.rank - b.rank);
   const tableTop = py + 94;
   const rowH = 36;
@@ -701,7 +667,6 @@ function renderFinishPodium(ctx, state) {
   });
   ctx.restore();
 
-  // Interactive Post-Race Action Buttons
   const btnY = py + panelH - 58;
   drawButton(ctx, state, 'restart_race', px + 42, btnY, 190, 44, 'PLAY AGAIN', '#00F59B');
   drawButton(ctx, state, 'next_track', px + 249, btnY, 190, 44, 'NEXT TRACK', '#FFD60A');

@@ -74,7 +74,6 @@ export function createInputController(canvas, callbacks) {
       return;
     }
 
-    // Check clickable HUD / menu / podium hitboxes first
     if (callbacks.onCanvasClick && callbacks.onCanvasClick(pos.x, pos.y)) {
       return;
     }
@@ -112,7 +111,6 @@ export function createInputController(canvas, callbacks) {
       if (leftKey) steer -= 1;
       if (rightKey) steer += 1;
 
-      // Mouse-assisted driving when holding left mouse button on the track
       if (steer === 0 && pointer.leftDown) {
         const normalized = (pointer.x - CANVAS_WIDTH * 0.5) / (CANVAS_WIDTH * 0.34);
         steer = Math.max(-1, Math.min(1, normalized));

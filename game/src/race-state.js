@@ -27,7 +27,7 @@ export function formatOrdinal(rank) {
 
 export function createRaceState(trackIndex = 0, seed = 101) {
   const state = {
-    mode: 'title', // 'title' | 'countdown' | 'racing' | 'paused' | 'finished'
+    mode: 'title',
     trackIndex,
     seed,
     track: null,
@@ -66,7 +66,6 @@ export function resetRace(state, trackIndex = state.trackIndex, seed = state.see
   state.particles.clear();
   state.finishConfetti = [];
 
-  // Place player in grid slot 4 (row 3 left, P5) for exciting starting grid view
   const gridOrder = [
     DRIVER_ROSTER[1],
     DRIVER_ROSTER[2],
@@ -133,7 +132,6 @@ function spawnConfettiBurst(state) {
 export function stepRaceSimulation(state, playerInput, dt, audio) {
   if (state.mode === 'paused') return;
 
-  // Idle animated title screen keeps engines revving & banners fluttering
   if (state.mode === 'title') {
     state.skyOffset += dt * 0.015;
     for (const box of state.track.itemBoxes) {
@@ -142,7 +140,6 @@ export function stepRaceSimulation(state, playerInput, dt, audio) {
     return;
   }
 
-  // Countdown sequence on the starting grid (3 -> 2 -> 1 -> GO!)
   if (state.mode === 'countdown') {
     const prevStage = state.countdownStage;
     state.countdownTimer -= dt;
@@ -153,7 +150,6 @@ export function stepRaceSimulation(state, playerInput, dt, audio) {
       if (audio) audio.playCountdownBeep(false);
     }
 
-    // Rev exhaust sparks when holding throttle during countdown
     state.player.revving = playerInput.throttle > 0;
     if (playerInput.throttle > 0 && state.countdownTimer < 1.1) {
       state.particles.spawnDriftSparks({ ...state.player, driftDir: 1 }, 1);
@@ -180,7 +176,6 @@ export function stepRaceSimulation(state, playerInput, dt, audio) {
     return;
   }
 
-  // Active racing or finish victory coasting
   state.raceTime += dt;
   state.goBannerTimer = Math.max(0, state.goBannerTimer - dt);
   state.bannerTimer = Math.max(0, state.bannerTimer - dt);
@@ -189,7 +184,6 @@ export function stepRaceSimulation(state, playerInput, dt, audio) {
     activateHeldItem(state.player, state.itemWorld, state.karts, state.track, audio, state.particles);
   }
 
-  // Step all 6 karts
   for (const kart of state.karts) {
     let controls;
     if (kart.driver.isPlayer && state.mode === 'racing' && !kart.finished) {
@@ -209,7 +203,6 @@ export function stepRaceSimulation(state, playerInput, dt, audio) {
   state.particles.update(dt, state.track.trackLength);
   updateRankings(state);
 
-  // Detect player lap change & shortcut announcements
   if (state.player.lap > state.lastPlayerLap) {
     state.lastPlayerLap = state.player.lap;
     if (state.player.lap === TOTAL_LAPS) {
@@ -221,7 +214,6 @@ export function stepRaceSimulation(state, playerInput, dt, audio) {
     showBanner(state, 'SHORTCUT!', state.player.lastShortcutName, '#FFE066', 1.5);
   }
 
-  // Camera dynamic FOV feel & subtle boost shake
   const targetZoom = state.player.overdriveTimer > 0
     ? 1.0
     : state.player.boostTimer > 0
@@ -238,11 +230,9 @@ export function stepRaceSimulation(state, playerInput, dt, audio) {
         ? 2.8
         : 0;
 
-  // Parallax horizon scroll proportional to corner curve & speed
   const playerSeg = state.track.segments[Math.floor(state.player.z / 200) % state.track.segmentCount];
   state.skyOffset += playerSeg.curve * (state.player.speed / PHYSICS.maxSpeed) * dt * 0.12;
 
-  // Update engine sound pitch
   if (audio && state.mode === 'racing') {
     audio.updateEngine(
       state.player.speed / PHYSICS.maxSpeed,
@@ -251,10 +241,8 @@ export function stepRaceSimulation(state, playerInput, dt, audio) {
     );
   }
 
-  // Transition to finish celebration when player crosses final line
   if (state.mode === 'racing' && state.player.finished) {
     state.mode = 'finished';
-    // Estimate finish times for rivals still behind so full podium board populates cleanly
     for (const kart of state.karts) {
       if (!kart.finished) {
         const remaining = Math.max(200, state.player.progress - kart.progress);
@@ -267,7 +255,6 @@ export function stepRaceSimulation(state, playerInput, dt, audio) {
     if (audio) audio.stopEngine();
   }
 
-  // Animate victory confetti
   if (state.mode === 'finished') {
     for (const c of state.finishConfetti) {
       c.x += c.vx * dt;

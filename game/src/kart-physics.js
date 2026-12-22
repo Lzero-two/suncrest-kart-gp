@@ -6,7 +6,6 @@ import { PHYSICS, TOTAL_LAPS } from './config.js';
 import { findSegment, signedTrackDelta, wrapZ } from './track-builder.js';
 
 export function createKart(driver, gridIndex, track) {
-  // Staggered 2x3 starting grid nicely spaced behind the twin-pillar start/finish gantry
   const row = Math.floor(gridIndex / 2);
   const col = gridIndex % 2;
   const startX = col === 0 ? -0.44 : 0.44;
@@ -22,8 +21,6 @@ export function createKart(driver, gridIndex, track) {
     speed: 0,
     steer: 0,
     visualYaw: 0,
-
-    // Lap & race progress tracking
     lap: 1,
     maxCheckpoint: 0,
     progress: -540 - row * 720 - col * 340,
@@ -33,8 +30,6 @@ export function createKart(driver, gridIndex, track) {
     lapStartTime: 0,
     bestLapTime: null,
     lastLapTime: null,
-
-    // Intentional drift & boost state
     drifting: false,
     driftDir: 0,
     driftCharge: 0,
@@ -49,20 +44,14 @@ export function createKart(driver, gridIndex, track) {
     lastShortcutName: '',
     onShortcut: false,
     onOffRoad: false,
-
-    // Single-rotation hit spin state ("hits that spin you exactly once")
     spinTimer: 0,
     spinDuration: PHYSICS.spinDuration,
     spinAngle: 0,
     invulnTimer: 0,
     incomingWarning: 0,
-
-    // Held item & roulette state
     heldItem: null,
     rouletteTimer: 0,
     pendingItem: null,
-
-    // Stats for podium screen
     perfectDrifts: 0,
     shortcutsUsed: 0,
     itemsHit: 0,
@@ -84,7 +73,6 @@ export function triggerSingleSpinHit(kart, sourceLabel, audio, particles) {
     return false;
   }
 
-  // Exact single 360-degree spin out, resetting drift state cleanly
   kart.spinTimer = PHYSICS.spinDuration;
   kart.spinDuration = PHYSICS.spinDuration;
   kart.spinAngle = 0;
@@ -107,7 +95,6 @@ export function updateSingleSpinRecovery(kart, dt) {
   }
   kart.spinTimer = Math.max(0, kart.spinTimer - dt);
   const t = 1 - kart.spinTimer / kart.spinDuration;
-  // Smooth ease-out curve completing exactly 1 full rotation (2 * Math.PI)
   const eased = 1 - Math.pow(1 - t, 2.3);
   kart.spinAngle = kart.spinTimer > 0 ? eased * Math.PI * 2 : 0;
   kart.speed = Math.max(PHYSICS.maxSpeed * 0.25, kart.speed - PHYSICS.coastDecel * 1.4 * dt);
@@ -124,11 +111,9 @@ export function grantBoost(kart, duration, tier, audio) {
 }
 
 export function computeRacingLineFactor(segment, lateralX) {
-  // Inner apex of a curve has shorter arc length -> rewards tight cornering lines
   const curve = segment.curve;
   if (Math.abs(curve) < 0.25) return 1.0;
   const insideProduct = Math.sign(curve) * lateralX;
-  // Positive insideProduct means kart is hugging the inside apex of the bend
   const bonus = Math.max(-0.08, Math.min(0.14, insideProduct * Math.min(1, Math.abs(curve) / 3.2) * 0.14));
   return 1 + bonus;
 }
@@ -151,7 +136,6 @@ export function stepKartPhysics(kart, controls, track, raceTime, dt, audio, part
 
   if (kart.boostTimer <= 0) kart.boostTier = 0;
 
-  // Drift hop vertical spring animation
   if (kart.hopTimer > 0) {
     kart.hopTimer = Math.max(0, kart.hopTimer - dt);
     const p = 1 - kart.hopTimer / PHYSICS.driftHopDuration;
@@ -160,7 +144,6 @@ export function stepKartPhysics(kart, controls, track, raceTime, dt, audio, part
     kart.hopHeight = 0;
   }
 
-  // Handle single-spin hit recovery first
   const isSpinning = updateSingleSpinRecovery(kart, dt);
   const inShortcut = isKartInShortcut(segment, kart.x);
   kart.onShortcut = inShortcut;
@@ -176,7 +159,6 @@ export function stepKartPhysics(kart, controls, track, raceTime, dt, audio, part
     if (particles) particles.spawnShortcutSparkles(kart);
   }
 
-  // Determine active top speed target
   const paceMult = kart.driver.isPlayer ? 1.0 : kart.driver.aiPace;
   let targetMax = PHYSICS.maxSpeed * paceMult;
   if (kart.overdriveTimer > 0) {
@@ -187,7 +169,6 @@ export function stepKartPhysics(kart, controls, track, raceTime, dt, audio, part
     targetMax = PHYSICS.offRoadMaxSpeed;
   }
 
-  // Throttle & braking
   if (!isSpinning) {
     if (controls.throttle > 0) {
       const boostAccel = kart.boostTimer > 0 || kart.overdriveTimer > 0 ? 2.1 : 1.0;
@@ -206,7 +187,6 @@ export function stepKartPhysics(kart, controls, track, raceTime, dt, audio, part
     }
   }
 
-  // Intentional Drift entry, steering modulation, charge tiers & turbo release
   const speedRatio = Math.min(1, kart.speed / PHYSICS.maxSpeed);
   if (!isSpinning && controls.drift && speedRatio > 0.46 && !offRoad) {
     if (!kart.drifting) {
@@ -220,7 +200,6 @@ export function stepKartPhysics(kart, controls, track, raceTime, dt, audio, part
         if (audio && kart.driver.isPlayer) audio.playDriftHop();
       }
     } else {
-      // Charge builds faster when carving into the turn
       const align = controls.steer * kart.driftDir > 0 ? 1.25 : 0.72;
       kart.driftCharge += dt * align;
       const prevTier = kart.driftTier;
@@ -237,7 +216,6 @@ export function stepKartPhysics(kart, controls, track, raceTime, dt, audio, part
       }
     }
   } else if (kart.drifting) {
-    // Release drift -> trigger earned mini-turbo or super-turbo boost!
     if (!isSpinning && kart.driftTier >= 2) {
       grantBoost(kart, PHYSICS.superTurboDuration, 2, audio);
       kart.perfectDrifts += 1;
@@ -253,11 +231,9 @@ export function stepKartPhysics(kart, controls, track, raceTime, dt, audio, part
     kart.driftTier = 0;
   }
 
-  // Lateral steering + centrifugal corner pull
   let steerDelta = 0;
   if (!isSpinning) {
     if (kart.drifting) {
-      // Committed drift arc with tight inner cut or wide outer counter-steer
       const baseTurn = kart.driftDir * 0.72 + controls.steer * 0.62;
       steerDelta = baseTurn * (PHYSICS.steerRate + PHYSICS.driftSteerBonus) * (0.45 + 0.55 * speedRatio);
     } else {
@@ -269,14 +245,12 @@ export function stepKartPhysics(kart, controls, track, raceTime, dt, audio, part
   kart.x += (steerDelta - centrifugal) * dt;
   kart.x = Math.max(-PHYSICS.maxLateral, Math.min(PHYSICS.maxLateral, kart.x));
 
-  // Smooth visual yaw for kart body perspective & wheel angle
   const targetYaw = kart.drifting
     ? kart.driftDir * 0.62 + controls.steer * 0.24
     : controls.steer * 0.34;
   kart.visualYaw += (targetYaw - kart.visualYaw) * Math.min(1, dt * 11);
   kart.steer = controls.steer;
 
-  // Embedded track boost pads
   if (segment.boostPad && kart._padCooldown <= 0 && !isSpinning) {
     if (Math.abs(kart.x - segment.boostPad.x) <= segment.boostPad.halfW + 0.12) {
       kart._padCooldown = 0.65;
@@ -285,7 +259,6 @@ export function stepKartPhysics(kart, controls, track, raceTime, dt, audio, part
     }
   }
 
-  // Advance longitudinal track position with racing line & shortcut gains
   const lineGain = computeRacingLineFactor(segment, kart.x);
   const shortcutGain = inShortcut ? segment.shortcut.gain : 1.0;
   const dz = kart.speed * dt * lineGain * shortcutGain;
@@ -295,7 +268,6 @@ export function stepKartPhysics(kart, controls, track, raceTime, dt, audio, part
   kart.progress += dz;
   kart.wheelPhase = (kart.wheelPhase + dz * 0.014) % (Math.PI * 2);
 
-  // Off-road dust particles
   if (offRoad && kart.speed > 2600 && particles) {
     particles.spawnDust(kart);
   }
@@ -303,7 +275,6 @@ export function stepKartPhysics(kart, controls, track, raceTime, dt, audio, part
     particles.spawnBoostFlame(kart, kart.overdriveTimer > 0 ? 3 : kart.boostTier);
   }
 
-  // Update checkpoints and detect valid lap completion across finishZ
   const normPos = wrapZ(kart.z - track.finishZ, track.trackLength) / track.trackLength;
   if (normPos > 0.22 && normPos < 0.45 && kart.maxCheckpoint === 0) kart.maxCheckpoint = 1;
   if (normPos > 0.48 && normPos < 0.72 && kart.maxCheckpoint === 1) kart.maxCheckpoint = 2;
@@ -345,7 +316,6 @@ export function resolveKartCollisions(karts, track, audio) {
       a.x = Math.max(-PHYSICS.maxLateral, Math.min(PHYSICS.maxLateral, a.x - pushDir * overlap));
       b.x = Math.max(-PHYSICS.maxLateral, Math.min(PHYSICS.maxLateral, b.x + pushDir * overlap));
 
-      // Overdrive or shield bumps push rival harder
       if (a.overdriveTimer > 0 || a.shieldTimer > 0) {
         b.x = Math.max(-PHYSICS.maxLateral, Math.min(PHYSICS.maxLateral, b.x + pushDir * 0.16));
         b.speed *= 0.92;

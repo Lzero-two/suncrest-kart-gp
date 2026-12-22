@@ -53,7 +53,6 @@ export function buildTrack(trackIndex = 0) {
   const preset = getTrackPreset(trackIndex);
   const rawPts = sampleClosedSpline(preset.controlPoints, TOTAL_SEGMENTS);
 
-  // Normalize 2D minimap coordinates into [0, 1] bounding square with padding
   let minX = Infinity;
   let maxX = -Infinity;
   let minZ = Infinity;
@@ -70,7 +69,6 @@ export function buildTrack(trackIndex = 0) {
     y: (pt.z - minZ) / span,
   }));
 
-  // Compute headings and smoothed curvature from true 2D spline
   const headings = rawPts.map((pt, i) => {
     const next = rawPts[(i + 1) % TOTAL_SEGMENTS];
     return Math.atan2(next.x - pt.x, -(next.z - pt.z));
@@ -81,7 +79,6 @@ export function buildTrack(trackIndex = 0) {
     return wrapAngleDiff(h, nextH) * 145;
   });
 
-  // Smooth curves cleanly and keep the starting grid straight flat and aligned
   const curves = rawCurves.map((_, i) => {
     let sum = 0;
     for (let k = -6; k <= 6; k++) {
@@ -94,7 +91,6 @@ export function buildTrack(trackIndex = 0) {
     return Math.max(-4.6, Math.min(4.6, val));
   });
 
-  // Smooth closed elevation profile (flat near start/finish straight)
   const elevations = [];
   for (let i = 0; i < TOTAL_SEGMENTS; i++) {
     const theta = (i / TOTAL_SEGMENTS) * Math.PI * 2;
@@ -107,7 +103,6 @@ export function buildTrack(trackIndex = 0) {
     elevations.push(y * flatBlend);
   }
 
-  // Resolve shortcut index spans
   const shortcuts = preset.shortcuts.map((sc) => {
     const startIndex = Math.floor(sc.startRatio * TOTAL_SEGMENTS);
     const endIndex = Math.floor(sc.endRatio * TOTAL_SEGMENTS);
@@ -118,7 +113,6 @@ export function buildTrack(trackIndex = 0) {
     };
   });
 
-  // Boost pad locations along racing lines + inside shortcuts
   const boostPads = new Map();
   const mainPadSpecs = [
     { idx: 88, x: 0.0, w: 0.34 },
@@ -151,7 +145,6 @@ export function buildTrack(trackIndex = 0) {
     }
   }
 
-  // Item box rows placed at exciting strategic spots around the lap
   const itemBoxRows = [68, 196, 336, 476, 616, 756, 892, 1004];
   const itemBoxes = [];
   let boxUid = 1;
@@ -169,14 +162,12 @@ export function buildTrack(trackIndex = 0) {
     }
   }
 
-  // Build segments with synchronized visuals, props, signs, and shortcut metadata
   const segments = [];
   for (let i = 0; i < TOTAL_SEGMENTS; i++) {
     const nextIdx = (i + 1) % TOTAL_SEGMENTS;
     const shortcut = shortcuts.find((sc) => i >= sc.startIndex && i <= sc.endIndex) ?? null;
     const props = [];
 
-    // Start/finish gantry, grandstands, banners and checkered arches
     if (i === FINISH_SEGMENT) {
       props.push({ type: 'start_gantry', x: 0, scale: 1 });
     }
@@ -185,19 +176,16 @@ export function buildTrack(trackIndex = 0) {
       props.push({ type: 'grandstand', x: 2.55, side: 1 });
     }
 
-    // Racing flags lining the straight and key corners
     if ((i < 42 || i > TOTAL_SEGMENTS - 26) && i % 7 === 0) {
       props.push({ type: 'flag', x: -1.42, colorIndex: i % 4 });
       props.push({ type: 'flag', x: 1.42, colorIndex: (i + 2) % 4 });
     }
 
-    // Sharp curve chevron warning signs on outside of turn
     if (Math.abs(curves[i]) > 1.35 && i % 9 === 0) {
       const outside = curves[i] > 0 ? -1.36 : 1.36;
       props.push({ type: 'chevron', x: outside, dir: curves[i] > 0 ? 1 : -1 });
     }
 
-    // Shortcut visual entrance arches and glowing guide posts
     if (shortcut) {
       const centerLane = (shortcut.laneMin + shortcut.laneMax) * 0.5;
       if (i === shortcut.startIndex) {
@@ -208,7 +196,6 @@ export function buildTrack(trackIndex = 0) {
       }
     }
 
-    // Scenic themed landmarks (palm trees, lighthouse, red rock spires, neon cranes)
     if (i % 11 === 4) {
       const leftBlocked = shortcut && shortcut.side < 0;
       const rightBlocked = shortcut && shortcut.side > 0;
@@ -236,7 +223,6 @@ export function buildTrack(trackIndex = 0) {
       }
     }
 
-    // Signature lighthouse / canyon arch / harbor crane landmarks
     if (i === 48 || i === 295 || i === 710) {
       props.push({
         type: preset.theme.propStyle === 'coastal'
@@ -248,7 +234,6 @@ export function buildTrack(trackIndex = 0) {
       });
     }
 
-    // Tire stacks on outer hairpins for visual road clarity
     if (Math.abs(curves[i]) > 2.0 && i % 6 === 0) {
       const tireSide = curves[i] > 0 ? -1.24 : 1.24;
       props.push({ type: 'tires', x: tireSide });

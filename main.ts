@@ -1,6 +1,6 @@
-// Entrypoint for Suncrest Kart GP (Node 22, standard library only).
-// Copies game/ and screenshots/ into the output directory and builds dossier.json
-// deterministically via the unmodified vendor/makefun-game.ts module.
+// Deterministic submission packager for Suncrest Kart GP (Node 22, zero deps).
+// Mirrors game/ and screenshots/ into MAKEFUN_OUTPUT_DIR (or /output) and writes
+// dossier.json through the unmodified kit module at vendor/makefun-game.ts.
 
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,10 +11,10 @@ import {
   type DossierCaps,
 } from './vendor/makefun-game.ts';
 
-const WORKSPACE_ROOT = fileURLToPath(new URL('.', import.meta.url));
-const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const ROOT_DIR = fileURLToPath(new URL('.', import.meta.url));
+const TARGET_OUT = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-const GATE_CAPS: DossierCaps = {
+const SUBMISSION_CAPS: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
@@ -22,63 +22,63 @@ const GATE_CAPS: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 
-function copyDirectoryClean(sourceDir: string, targetDir: string): void {
-  if (existsSync(targetDir)) {
-    rmSync(targetDir, { recursive: true, force: true });
+function mirrorTree(srcPath: string, dstPath: string): void {
+  if (existsSync(dstPath)) {
+    rmSync(dstPath, { recursive: true, force: true });
   }
-  mkdirSync(targetDir, { recursive: true });
-  cpSync(sourceDir, targetDir, { recursive: true });
+  mkdirSync(dstPath, { recursive: true });
+  cpSync(srcPath, dstPath, { recursive: true });
 }
 
-function summarizeTree(dir: string): { entries: number; bytes: number } {
-  let entries = 0;
-  let bytes = 0;
-  const queue = [dir];
-  while (queue.length > 0) {
-    const current = queue.pop()!;
-    for (const item of readdirSync(current, { withFileTypes: true })) {
-      const fullPath = join(current, item.name);
-      const stat = lstatSync(fullPath);
-      entries += 1;
-      if (stat.isDirectory()) {
-        queue.push(fullPath);
-      } else if (stat.isFile()) {
-        bytes += stat.size;
+function measureDirectory(baseDir: string): { count: number; totalBytes: number } {
+  let count = 0;
+  let totalBytes = 0;
+  const stack = [baseDir];
+  while (stack.length > 0) {
+    const dir = stack.pop()!;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      const info = lstatSync(full);
+      count += 1;
+      if (info.isDirectory()) {
+        stack.push(full);
+      } else if (info.isFile()) {
+        totalBytes += info.size;
       }
     }
   }
-  return { entries, bytes };
+  return { count, totalBytes };
 }
 
-function runSubmissionPackager(): void {
-  const gameSource = join(WORKSPACE_ROOT, 'game');
-  const shotsSource = join(WORKSPACE_ROOT, 'screenshots');
+function buildSubmissionOutput(): void {
+  const srcGame = join(ROOT_DIR, 'game');
+  const srcShots = join(ROOT_DIR, 'screenshots');
 
-  mkdirSync(OUTPUT_DIR, { recursive: true });
-  copyDirectoryClean(gameSource, join(OUTPUT_DIR, 'game'));
-  if (existsSync(shotsSource)) {
-    copyDirectoryClean(shotsSource, join(OUTPUT_DIR, 'screenshots'));
+  mkdirSync(TARGET_OUT, { recursive: true });
+  mirrorTree(srcGame, join(TARGET_OUT, 'game'));
+  if (existsSync(srcShots)) {
+    mirrorTree(srcShots, join(TARGET_OUT, 'screenshots'));
   } else {
-    mkdirSync(join(OUTPUT_DIR, 'screenshots'), { recursive: true });
+    mkdirSync(join(TARGET_OUT, 'screenshots'), { recursive: true });
   }
 
   try {
-    const dossierPayload = buildDossier(OUTPUT_DIR, GATE_CAPS);
-    writeFileSync(join(OUTPUT_DIR, 'dossier.json'), dossierPayload);
-  } catch (error) {
-    if (error instanceof DossierError) {
-      const gameSummary = existsSync(join(OUTPUT_DIR, 'game'))
-        ? summarizeTree(join(OUTPUT_DIR, 'game'))
-        : { entries: 0, bytes: 0 };
+    const payload = buildDossier(TARGET_OUT, SUBMISSION_CAPS);
+    writeFileSync(join(TARGET_OUT, 'dossier.json'), payload);
+  } catch (err) {
+    if (err instanceof DossierError) {
+      const stats = existsSync(join(TARGET_OUT, 'game'))
+        ? measureDirectory(join(TARGET_OUT, 'game'))
+        : { count: 0, totalBytes: 0 };
       console.error(
-        `Suncrest Kart GP packager rejected output: ${error.message} ` +
-        `(game entries=${gameSummary.entries}, bytes=${gameSummary.bytes})`,
+        `Suncrest Kart GP dossier error: ${err.message} ` +
+        `(game entries=${stats.count}, bytes=${stats.totalBytes})`,
       );
       process.exitCode = 1;
       return;
     }
-    throw error;
+    throw err;
   }
 }
 
-runSubmissionPackager();
+buildSubmissionOutput();

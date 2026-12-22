@@ -1,5 +1,5 @@
-// Main entry point for Suncrest Kart GP: wires the canvas, fixed-timestep
-// simulation loop, keyboard/mouse controls, audio synthesizer, and shot mode.
+// Main bootstrapper for Suncrest Kart GP: sets up the 1280x800 canvas, fixed
+// 60 Hz simulation loop, keyboard/mouse input, WebAudio synth, and shot presets.
 
 import { CANVAS_HEIGHT, CANVAS_WIDTH, FIXED_DT, TRACK_PRESETS } from './config.js';
 import { createAudioSynth } from './audio-synth.js';
@@ -125,7 +125,6 @@ function bootSuncrestKartGp() {
     renderHudOverlay(ctx, state, audio);
   }
 
-  // Expose read-only test handle for local browser playtest verification
   window.__SUNCREST_GP__ = {
     getStateSummary() {
       return {
@@ -144,7 +143,6 @@ function bootSuncrestKartGp() {
   };
 
   if (activeShot) {
-    // Render crisp deterministic showcase frame immediately without advancing away
     drawFrame();
     return;
   }
