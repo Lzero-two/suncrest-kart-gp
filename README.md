@@ -1,8 +1,8 @@
 # suncrest-kart-gp
 
 [![make.fun · best-kart-racer-game-20261222-1600](https://make.fun/badge/best-kart-racer-game-20261222-1600.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
-[![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/wenh1054-prog/suncrest-kart-gp/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
-[![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/wenh1054-prog/suncrest-kart-gp/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+[![rank](https://make.fun/badge/best-kart-racer-game-20261222-1600/Lzero-two/suncrest-kart-gp/rank.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
+[![reward](https://make.fun/badge/best-kart-racer-game-20261222-1600/Lzero-two/suncrest-kart-gp/reward.svg)](https://make.fun/bounty/best-kart-racer-game-20261222-1600?utm_source=github&utm_medium=readme&utm_campaign=best-kart-racer-game-20261222-1600)
 
 **Suncrest Kart GP** is an original offline 2.5D arcade kart racer built with zero external dependencies and real-time procedural WebAudio synthesis. Battle 5 vividly coloured AI rivals across 3 original closed-loop circuits (**Suncrest Bay**, **Amber Canyon**, and **Harbor Lights**), chain two-tier intentional drift boosts, discover elevated coastal boardwalk and dune shortcuts, grab rank-weighted comeback items (**Turbo Cell**, **Seeker Bolt**, **Slime Pod**, **Aegis Dome**, **Overdrive Surge**) with readable pre-impact warnings and exact single-rotation spin-outs, and cross the checkered finish line first.
 
